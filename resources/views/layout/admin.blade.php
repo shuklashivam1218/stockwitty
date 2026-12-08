@@ -128,7 +128,7 @@
             @endif
 
             @if(!empty($priv['author']) || !empty($priv['reviewer']))
-            <li class="{{ request()->is('admin/cms*', 'admin/blog*', 'admin/stock-pages*') ? 'mm-active' : '' }}">
+            <li class="{{ request()->is('admin/cms*', 'admin/blog*', 'admin/stock-pages*', 'admin/news*') ? 'mm-active' : '' }}">
                 <a href="javascript:;" class="has-arrow">
                     <div class="parent-icon"><i class="fa-solid fa-file-lines"></i></div>
                     <div class="menu-title">CMS</div>
@@ -141,6 +141,10 @@
                     <li><a href="{{ url('/admin/blog/categories') }}"
                            class="{{ request()->is('admin/blog/categories') ? 'active' : '' }}">
                         <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i>Blog Categories
+                    </a></li>
+                    <li><a href="{{ route('admin.news.index') }}"
+                           class="{{ request()->is('admin/news*') ? 'active' : '' }}">
+                        <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i>News
                     </a></li>
                     <li><a href="{{ route('admin.stock-articles.index') }}"
                            class="{{ request()->is('admin/stock-pages*') ? 'active' : '' }}">

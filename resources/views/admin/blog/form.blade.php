@@ -31,39 +31,7 @@
                     @error('title') <div class="cms-error">{{ $message }}</div> @enderror
                 </div>
 
-                @unless($post->exists)
-                {{-- New post: the slug follows the title until it's typed in by hand. --}}
-                <div class="cms-field">
-                    <label>URL Slug</label>
-                    <input type="text" name="slug" id="newSlugInput" value="{{ old('slug') }}" maxlength="200"
-                           class="cms-input" placeholder="Filled in from the title — or type your own" autocomplete="off">
-                    <p class="cms-field-hint">
-                        <i class="fa-solid fa-link"></i>
-                        stockswitty.com/blog/<strong id="newSlugPreview">{{ old('slug') ? \Illuminate\Support\Str::slug(old('slug')) : 'your-post-title' }}</strong>/
-                    </p>
-                    <p class="cms-field-hint">Lowercase letters, numbers and hyphens. Pick it carefully — once the post is live, the URL should not change.</p>
-                    @error('slug') <div class="cms-error">{{ $message }}</div> @enderror
-                </div>
-                @endunless
-
-                @if($post->exists)
-                <div class="cms-field">
-                    <label>URL Slug</label>
-                    <div class="cms-slug-row">
-                        <input type="text" name="slug" id="slugInput"
-                               value="{{ old('slug', $post->slug) }}"
-                               data-original="{{ $post->slug }}"
-                               readonly class="cms-input cms-input-locked">
-                        <button type="button" id="slugEditToggle" class="cms-slug-toggle-btn">Edit</button>
-                    </div>
-                    <p class="cms-field-hint">/blog/<strong id="slugPreview">{{ $post->slug }}</strong>/</p>
-                    <p class="cms-field-hint cms-field-warning" id="slugWarning" style="display:none;">
-                        <i class="fa-solid fa-triangle-exclamation"></i>
-                        The old URL will redirect to the new one, but only change it if you really need to — shared links and Google rankings settle on the current URL.
-                    </p>
-                    @error('slug') <div class="cms-error">{{ $message }}</div> @enderror
-                </div>
-                @endif
+                @include('admin.articles.slug-field', ['article' => $post, 'base' => 'blog', 'noun' => 'post'])
 
                 @include('admin.articles.main-fields', ['article' => $post, 'summaryHint' => 'One or two lines shown on the blog list and homepage cards'])
 
@@ -116,23 +84,7 @@
 
                 @include('admin.articles.side-cards', ['article' => $post])
 
-                <div class="admin-card">
-                    <div class="cms-side-title">Related Unlisted Stocks</div>
-                    <div class="cms-tag-picker">
-                        <div class="cms-tag-chips" id="tagChips">
-                            @foreach($selectedStocks as $stock)
-                                <span class="cms-tag-chip" data-fincode="{{ $stock->UL_STOCKS_FINCODE }}">
-                                    {{ $stock->UL_STOCKS_COMPNAME }}
-                                    <input type="hidden" name="stock_tickers[]" value="{{ $stock->UL_STOCKS_FINCODE }}">
-                                    <i class="fa-solid fa-xmark cms-tag-remove"></i>
-                                </span>
-                            @endforeach
-                        </div>
-                        <input type="text" id="tagSearchInput" class="cms-input" placeholder="Search stock by name..." autocomplete="off">
-                        <ul id="tagSuggestions" class="cms-tag-suggestions"></ul>
-                    </div>
-                    @error('stock_tickers.*') <div class="cms-error">{{ $message }}</div> @enderror
-                </div>
+                @include('admin.articles.stock-picker', ['selectedStocks' => $selectedStocks])
 
                 @include('admin.articles.seo-card', ['article' => $post])
 
@@ -156,99 +108,6 @@
     'releaseLockUrl' => $post->exists ? route('admin.blog.posts.release-lock', $post->id) : null,
     'isLockedOut'    => (bool) $lockedBy,
 ])
-<script>
-$(function () {
-    const SEARCH_URL = @json(route('admin.blog.posts.stocks.search'));
-
-    // ── Slug edit toggle ──
-    $('#slugEditToggle').on('click', function () {
-        const $input   = $('#slugInput');
-        const editing  = !$input.prop('readonly');
-
-        if (editing) {
-            $input.val($input.data('original')).prop('readonly', true).addClass('cms-input-locked');
-            $('#slugPreview').text($input.data('original'));
-            $('#slugWarning').hide();
-            $(this).text('Edit');
-        } else {
-            $input.prop('readonly', false).removeClass('cms-input-locked').trigger('focus');
-            $('#slugWarning').show();
-            $(this).text('Cancel');
-        }
-    });
-    // Same shape as Str::slug for the common case; the server has the final say.
-    function toSlug(text) {
-        return text.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '')
-            .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 200);
-    }
-
-    $('#slugInput').on('input', function () {
-        $('#slugPreview').text(toSlug($(this).val()));
-    });
-
-    // New post: follow the title until the slug is edited by hand; clearing it
-    // hands control back to the title.
-    const $newSlug = $('#newSlugInput');
-    if ($newSlug.length) {
-        let slugTouched = $newSlug.val().trim() !== '';
-        const showPreview = function () {
-            $('#newSlugPreview').text(toSlug($newSlug.val()) || 'your-post-title');
-        };
-        $('#titleInput').on('input', function () {
-            if (!slugTouched) {
-                $newSlug.val(toSlug($(this).val()));
-                showPreview();
-            }
-        });
-        $newSlug.on('input', function () {
-            slugTouched = $(this).val().trim() !== '';
-            showPreview();
-        });
-        $newSlug.on('blur', function () {
-            if ($(this).val().trim() !== '') $(this).val(toSlug($(this).val()));
-            showPreview();
-        });
-    }
-
-    // ── Related stock picker. Names come from the DB: always set as text,
-    // never concatenated into HTML. ──
-    let searchTimer = null;
-    $('#tagSearchInput').on('input', function () {
-        const term = $(this).val().trim();
-        clearTimeout(searchTimer);
-        if (term.length < 2) { $('#tagSuggestions').hide().empty(); return; }
-
-        searchTimer = setTimeout(function () {
-            $.get(SEARCH_URL, { term: term }).done(function (stocks) {
-                const existing = $('#tagChips [data-fincode]').map(function () { return String($(this).data('fincode')); }).get();
-                const $list = $('#tagSuggestions').empty();
-                stocks.forEach(function (s) {
-                    if (existing.indexOf(String(s.fincode)) !== -1) return;
-                    $('<li>').text(s.name).attr('data-fincode', s.fincode).attr('data-name', s.name).appendTo($list);
-                });
-                $list.toggle($list.children().length > 0);
-            });
-        }, 250);
-    });
-
-    $(document).on('click', '#tagSuggestions li', function () {
-        const fincode = String($(this).data('fincode'));
-        const $chip = $('<span>').addClass('cms-tag-chip').attr('data-fincode', fincode)
-            .append(document.createTextNode($(this).data('name') + ' '))
-            .append($('<input>', { type: 'hidden', name: 'stock_tickers[]', value: fincode }))
-            .append($('<i>').addClass('fa-solid fa-xmark cms-tag-remove'));
-        $('#tagChips').append($chip);
-        $('#tagSearchInput').val('');
-        $('#tagSuggestions').hide().empty();
-    });
-
-    $(document).on('click', '.cms-tag-remove', function () {
-        $(this).closest('.cms-tag-chip').remove();
-    });
-
-    $(document).on('click', function (e) {
-        if (!$(e.target).closest('.cms-tag-picker').length) $('#tagSuggestions').hide();
-    });
-});
-</script>
+@include('admin.articles.slug-script', ['noun' => 'post'])
+@include('admin.articles.stock-picker-script', ['searchUrl' => route('admin.blog.posts.stocks.search')])
 @endpush

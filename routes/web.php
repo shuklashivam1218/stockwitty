@@ -13,6 +13,7 @@ use App\Http\Controllers\UnlistedReportController;
 use App\Http\Controllers\CmsPagesController;
 use App\Http\Controllers\BlogPostsController;
 use App\Http\Controllers\StockArticlesController;
+use App\Http\Controllers\NewsArticlesController;
 use App\Http\Controllers\BlogCategoriesController;
 use App\Http\Controllers\BlogAuthorProfileController;
 use App\Http\Controllers\Sw\BlogController;
@@ -343,5 +344,22 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::delete('/{id}',                [StockArticlesController::class, 'trash'])->whereNumber('id')->name('trash');
         Route::post('/{id}/restore',          [StockArticlesController::class, 'restore'])->whereNumber('id')->name('restore');
         Route::delete('/{id}/force',          [StockArticlesController::class, 'forceDelete'])->whereNumber('id')->name('force-delete');
+    });
+
+    // ── News stories (/news/{slug}/) ── same CMS privilege as the blog ──
+    Route::prefix('/news')->name('news.')->middleware('privilege:author,reviewer')->group(function () {
+        Route::get('/',                       [NewsArticlesController::class, 'index'])->name('index');
+        Route::get('/create',                 [NewsArticlesController::class, 'create'])->name('create');
+        Route::post('/',                      [NewsArticlesController::class, 'store'])->name('store');
+        Route::post('/upload-image',          [NewsArticlesController::class, 'uploadContentImage'])->name('upload-image');
+
+        Route::get('/{id}/edit',              [NewsArticlesController::class, 'edit'])->whereNumber('id')->name('edit');
+        Route::put('/{id}',                   [NewsArticlesController::class, 'update'])->whereNumber('id')->name('update');
+        Route::post('/{id}/heartbeat',        [NewsArticlesController::class, 'heartbeat'])->whereNumber('id')->name('heartbeat');
+        Route::post('/{id}/release-lock',     [NewsArticlesController::class, 'releaseLock'])->whereNumber('id')->name('release-lock');
+        Route::post('/{id}/publish-toggle',   [NewsArticlesController::class, 'publishToggle'])->whereNumber('id')->name('publish-toggle');
+        Route::delete('/{id}',                [NewsArticlesController::class, 'trash'])->whereNumber('id')->name('trash');
+        Route::post('/{id}/restore',          [NewsArticlesController::class, 'restore'])->whereNumber('id')->name('restore');
+        Route::delete('/{id}/force',          [NewsArticlesController::class, 'forceDelete'])->whereNumber('id')->name('force-delete');
     });
 });
