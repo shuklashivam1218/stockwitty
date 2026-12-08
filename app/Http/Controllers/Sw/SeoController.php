@@ -48,7 +48,6 @@ class SeoController extends Controller
         ['path' => '/etf/',                                        'view' => 'sw.etf.index',                                   'changefreq' => 'monthly', 'priority' => '0.7'],
         ['path' => '/blog/',                                       'view' => 'sw.blog.index',                                  'changefreq' => 'weekly',  'priority' => '0.9'],
         ['path' => '/news/',                                       'view' => 'sw.news.index',                                  'changefreq' => 'weekly',  'priority' => '0.9'],
-        ['path' => '/news/nse-ipo-sebi-noc-2026/',                 'view' => 'sw.news.nse-ipo-sebi-noc-2026',                  'changefreq' => 'weekly',  'priority' => '0.6'],
         ['path' => '/case-studies/',                               'view' => 'sw.case-studies.index',                          'changefreq' => 'weekly',  'priority' => '0.9'],
         ['path' => '/case-studies/nse-pre-ipo-journey/',           'view' => 'sw.case-studies.nse-pre-ipo-journey',            'changefreq' => 'monthly', 'priority' => '0.6'],
         ['path' => '/case-studies/first-time-unlisted-kyc/',       'view' => 'sw.case-studies.first-time-unlisted-kyc',        'changefreq' => 'monthly', 'priority' => '0.6'],

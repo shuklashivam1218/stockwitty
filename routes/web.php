@@ -79,7 +79,6 @@ Route::get('/blog/', [BlogController::class, 'index'])->name('sw.blog');
 Route::get('/blog/{slug}/', [BlogController::class, 'show'])->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*')->name('sw.blog.show');
 
 Route::get('/news/', [NewsController::class, 'index'])->name('sw.news');
-Route::view('/news/nse-ipo-sebi-noc-2026/', 'sw.news.nse-ipo-sebi-noc-2026')->name('sw.news.nse-ipo-sebi-noc-2026');
 Route::get('/news/{slug}/', [NewsController::class, 'show'])->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*')->name('sw.news.show');
 
 Route::view('/case-studies/', 'sw.case-studies.index')->name('sw.case-studies');
