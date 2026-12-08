@@ -17,6 +17,7 @@ use App\Http\Controllers\NewsArticlesController;
 use App\Http\Controllers\BlogCategoriesController;
 use App\Http\Controllers\BlogAuthorProfileController;
 use App\Http\Controllers\Sw\BlogController;
+use App\Http\Controllers\Sw\NewsController;
 use App\Http\Controllers\Sw\CompanyController;
 use App\Http\Controllers\Sw\HomeController;
 use App\Http\Controllers\Sw\SeoController;
@@ -77,8 +78,9 @@ Route::view('/wittyscore/', 'sw.wittyscore.index')->name('sw.wittyscore');
 Route::get('/blog/', [BlogController::class, 'index'])->name('sw.blog');
 Route::get('/blog/{slug}/', [BlogController::class, 'show'])->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*')->name('sw.blog.show');
 
-Route::view('/news/', 'sw.news.index')->name('sw.news');
+Route::get('/news/', [NewsController::class, 'index'])->name('sw.news');
 Route::view('/news/nse-ipo-sebi-noc-2026/', 'sw.news.nse-ipo-sebi-noc-2026')->name('sw.news.nse-ipo-sebi-noc-2026');
+Route::get('/news/{slug}/', [NewsController::class, 'show'])->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*')->name('sw.news.show');
 
 Route::view('/case-studies/', 'sw.case-studies.index')->name('sw.case-studies');
 Route::view('/case-studies/nse-pre-ipo-journey/', 'sw.case-studies.nse-pre-ipo-journey')->name('sw.case-studies.nse-pre-ipo-journey');
@@ -354,6 +356,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('/upload-image',          [NewsArticlesController::class, 'uploadContentImage'])->name('upload-image');
 
         Route::get('/{id}/edit',              [NewsArticlesController::class, 'edit'])->whereNumber('id')->name('edit');
+        Route::get('/{id}/preview',           [NewsController::class, 'preview'])->whereNumber('id')->name('preview');
         Route::put('/{id}',                   [NewsArticlesController::class, 'update'])->whereNumber('id')->name('update');
         Route::post('/{id}/heartbeat',        [NewsArticlesController::class, 'heartbeat'])->whereNumber('id')->name('heartbeat');
         Route::post('/{id}/release-lock',     [NewsArticlesController::class, 'releaseLock'])->whereNumber('id')->name('release-lock');

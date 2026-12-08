@@ -83,15 +83,16 @@ final class JsonLd
     }
 
     /**
-     * $extra may carry datePublished / dateModified (ISO 8601) and an
-     * `author` Person; without one the organisation is the author.
+     * $extra may carry datePublished / dateModified (ISO 8601), an
+     * `author` Person (without one the organisation is the author) and
+     * `type` for a more specific schema.org type, e.g. NewsArticle.
      */
     public static function article(string $headline, string $description, string $url, ?string $image = null, array $extra = []): array
     {
         $publisher = ['@id' => config('seo.organization.url') . '#organization'];
 
         return array_filter([
-            '@type'            => 'Article',
+            '@type'            => $extra['type'] ?? 'Article',
             'headline'         => $headline,
             'description'      => $description,
             'url'              => $url,

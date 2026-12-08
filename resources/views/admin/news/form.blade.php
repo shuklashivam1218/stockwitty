@@ -65,6 +65,11 @@
                         <p class="cms-field-hint">If several are ticked, the newest one leads the page.</p>
                     </div>
                     @include('admin.articles.publish-buttons', ['article' => $story, 'noun' => 'story'])
+                    @if($story->exists)
+                        <a href="{{ route('admin.news.preview', $story->id) }}" target="_blank" rel="noopener" class="cms-back-link" style="margin-top:10px;margin-right:14px;">
+                            <i class="fa-solid fa-eye"></i> Preview
+                        </a>
+                    @endif
                     @if($story->exists && $story->isPublished())
                         <a href="{{ url($story->url()) }}" target="_blank" rel="noopener" class="cms-back-link" style="margin-top:10px;">
                             View live <i class="fa-solid fa-arrow-up-right-from-square"></i>

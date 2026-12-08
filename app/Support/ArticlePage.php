@@ -18,17 +18,19 @@ class ArticlePage
      * @param array $lead        ['heading' => ..., 'subtext' => ...] when the article leaves them blank
      * @param array $related     extra related-reading cards, after the picked blog posts
      * @param array $tocBefore   TOC entries for blocks rendered above the body
+     * @param array $tocAfter    TOC entries for blocks rendered right after the body
      */
-    public static function data(Model $article, array $crumbs, array $chips, array $lead, array $related = [], array $tocBefore = []): array
+    public static function data(Model $article, array $crumbs, array $chips, array $lead, array $related = [], array $tocBefore = [], array $tocAfter = []): array
     {
         $reserved = array_filter([
             $article->sources ? 'sources' : null,
             $article->faqs ? 'faq' : null,
             'related',
             ...array_column($tocBefore, 'id'),
+            ...array_column($tocAfter, 'id'),
         ]);
         ['toc' => $toc, 'html' => $body] = HtmlToc::build((string) $article->content, $reserved);
-        $toc = [...$tocBefore, ...$toc];
+        $toc = [...$tocBefore, ...$toc, ...$tocAfter];
 
         $related = [
             ...$article->relatedPosts()->map(fn ($r) => [

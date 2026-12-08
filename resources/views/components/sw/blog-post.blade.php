@@ -1,10 +1,13 @@
-{{-- One blog post, rendered from a BlogPost (see Sw\BlogController::page()).
+{{-- One article laid out as a blog post: a BlogPost, a stock's About/Thesis/
+     WittyScore page or a news story (see App\Support\ArticlePage).
      Everything here is escaped plain text except $body, which is stored
      purified (clean($html, 'blog')) and only gains TOC ids/classes since. --}}
 @props([
     'post', 'crumbs', 'chips', 'authorLine', 'author' => null, 'dateLabel', 'hero' => null,
     'introParas' => [], 'toc', 'body', 'related' => [], 'leadForm', 'preview' => false,
     'takeawaysTitle' => 'Key takeaways',
+    'schemaType' => 'Article', 'fallbackAuthor' => 'StocksWitty Research', 'shareLabel' => 'Share this guide',
+    'heroText' => null,
 ])
 
 @php
@@ -37,6 +40,7 @@
                 'datePublished' => $post->published_at?->toIso8601String(),
                 'dateModified'  => $post->updated_at?->toIso8601String(),
                 'author'        => $authorSchema,
+                'type'          => $schemaType,
             ])
         )) !!}
     @endpush
@@ -95,7 +99,7 @@
                         <x-sw.icon :name="$post->hero_icon" class="size-8 sm:size-10" />
                     </span>
                 @endif
-                <p class="relative max-w-2xl text-lg font-bold leading-snug text-white sm:text-2xl">{{ $title }}</p>
+                <p class="relative max-w-2xl text-lg font-bold leading-snug text-white sm:text-2xl">{{ $heroText ?: $title }}</p>
             </div>
             @endif
         </figure>
@@ -158,6 +162,11 @@
 
             <div class="sw-article">{!! $body !!}</div>
 
+            {{-- Optional blocks after the body (a news story's watch list and stock links). --}}
+            @isset($afterBody)
+                {{ $afterBody }}
+            @endisset
+
             @if ($sources)
             <h2 id="sources" class="mt-14 scroll-mt-28 text-2xl font-bold text-foreground sm:text-3xl">Sources &amp; references</h2>
             <p class="mt-3 text-sm text-muted-foreground">Verify every figure against official filings.</p>
@@ -204,7 +213,7 @@
 
             <div data-agent-skip class="mt-12 flex flex-wrap items-center gap-3 border-y border-border py-5" x-data="{ copied: false }">
                 <span class="inline-flex items-center gap-2 text-sm font-bold text-foreground">
-                    <x-sw.icon name="share-2" class="size-4 text-primary" /> Share this guide
+                    <x-sw.icon name="share-2" class="size-4 text-primary" /> {{ $shareLabel }}
                 </span>
                 <a href="https://www.linkedin.com/sharing/share-offsite/?url={{ urlencode(url()->current()) }}" target="_blank" rel="noopener noreferrer"
                    class="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2 text-sm font-semibold text-muted-foreground transition-colors hover:border-primary/50 hover:text-primary">
@@ -244,7 +253,7 @@
                                 </div>
                             @endif
                         @else
-                            <p class="text-base font-bold text-foreground">StocksWitty Research</p>
+                            <p class="text-base font-bold text-foreground">{{ $fallbackAuthor }}</p>
                             <p class="mt-1.5 text-sm leading-relaxed text-muted-foreground">
                                 We research unlisted shares the way we'd want them explained to us — the risks as clearly as the upside.
                             </p>

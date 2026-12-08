@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Sw;
 
 use App\Http\Controllers\Controller;
 use App\Models\BlogPost;
+use App\Models\NewsArticle;
 use App\Models\StockArticle;
 use App\Models\UnlistedStock;
 use Illuminate\Http\Response;
@@ -17,6 +18,9 @@ use Illuminate\Support\Collection;
 class SeoController extends Controller
 {
     private const BASE_URL = 'https://www.stockswitty.com';
+
+    // News is time-sensitive and keeps growing: llms.txt lists only the latest.
+    private const LLMS_NEWS_LIMIT = 20;
 
     /**
      * Static routes, keyed by the Blade view they render. lastmod is read
@@ -64,16 +68,25 @@ class SeoController extends Controller
             ];
         }
 
-        // Blog posts come from the database; /blog/ itself is in PAGES but dates
-        // from its newest post rather than from a view file.
-        $posts = $this->publishedPosts();
+        // Blog posts and news stories come from the database; /blog/ and /news/
+        // are in PAGES but date from their newest article rather than a view file.
+        // Filtered hub URLs (?category=) are left out on purpose.
+        $posts   = $this->publishedPosts();
+        $stories = $this->publishedStories();
+        $hubDates = array_filter([
+            self::BASE_URL . '/blog/' => $posts->max('updated_at')?->format('Y-m-d'),
+            self::BASE_URL . '/news/' => $stories->max('updated_at')?->format('Y-m-d'),
+        ]);
         foreach ($urls as $i => $url) {
-            if ($url['loc'] === self::BASE_URL . '/blog/' && $posts->isNotEmpty()) {
-                $urls[$i]['lastmod'] = $posts->max('updated_at')->format('Y-m-d');
+            if (isset($hubDates[$url['loc']])) {
+                $urls[$i]['lastmod'] = $hubDates[$url['loc']];
             }
         }
         foreach ($posts as $post) {
             $urls[] = ['loc' => self::BASE_URL . $post->url(), 'lastmod' => $post->updated_at->format('Y-m-d'), 'changefreq' => 'monthly', 'priority' => '0.7'];
+        }
+        foreach ($stories as $story) {
+            $urls[] = ['loc' => self::BASE_URL . $story->url(), 'lastmod' => $story->updated_at->format('Y-m-d'), 'changefreq' => 'weekly', 'priority' => '0.6'];
         }
 
         foreach ($this->activeCompanies() as $company) {
@@ -110,15 +123,16 @@ class SeoController extends Controller
     {
         // Titles go into Markdown links in a text/plain file: no HTML escaping,
         // but nothing that could close the [label] or start a new line either.
-        $posts = $this->publishedPosts()->map(fn ($p) => [
-            'title' => trim(preg_replace('/\s+/u', ' ', str_replace(['[', ']'], ' ', $p->title))),
-            'url'   => self::BASE_URL . $p->url(),
-        ]);
+        $link = fn ($a) => [
+            'title' => trim(preg_replace('/\s+/u', ' ', str_replace(['[', ']'], ' ', $a->title))),
+            'url'   => self::BASE_URL . $a->url(),
+        ];
 
         $text = view('sw.seo.llms', [
             'companies'  => $this->activeCompanies(),
             'stockPages' => $this->publishedStockPages()->groupBy('ul_stocks_fincode'),
-            'posts'      => $posts,
+            'posts'      => $this->publishedPosts()->map($link),
+            'stories'    => $this->publishedStories()->take(self::LLMS_NEWS_LIMIT)->map($link),
         ])->render();
 
         return response($text, 200)->header('Content-Type', 'text/plain; charset=UTF-8');
@@ -127,6 +141,12 @@ class SeoController extends Controller
     private function publishedPosts(): Collection
     {
         return BlogPost::published()->orderByDesc('published_at')->get(['id', 'slug', 'title', 'published_at', 'updated_at']);
+    }
+
+    /** Newest first. */
+    private function publishedStories(): Collection
+    {
+        return NewsArticle::published()->orderByDesc('published_at')->get(['id', 'slug', 'title', 'published_at', 'updated_at']);
     }
 
     private function activeCompanies(): Collection

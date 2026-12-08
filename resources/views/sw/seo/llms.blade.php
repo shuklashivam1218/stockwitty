@@ -34,7 +34,10 @@ Every page listed below is also available as clean Markdown: request the same pa
 @foreach ($posts as $p)
 - [{!! $p['title'] !!}]({{ $p['url'] }})
 @endforeach
-- [News](https://www.stockswitty.com/news/): IPO, unlisted & startup-funding updates
+- [News](https://www.stockswitty.com/news/): IPO, unlisted & startup-funding updates{{ $stories->isNotEmpty() ? ' (latest ' . $stories->count() . ')' : '' }}
+@foreach ($stories as $s)
+- [{!! $s['title'] !!}]({{ $s['url'] }})
+@endforeach
 - [Case Studies](https://www.stockswitty.com/case-studies/): honest investor journeys
 
 ## How buying works
