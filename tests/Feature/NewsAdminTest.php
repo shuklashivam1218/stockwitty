@@ -153,6 +153,43 @@ class NewsAdminTest extends TestCase
             ->assertOk()->assertSee('News Admin Co')->assertSee('Regulator observations')->assertSee('id="slugPreview">' . $story->slug . '<', false);
     }
 
+    public function test_faqs_are_edited_on_new_and_edit_and_shown_on_the_story(): void
+    {
+        $author = $this->makeUser(['author' => true]);
+
+        // The FAQ editor is on the New Story screen…
+        $this->actingAsAdmin($author)->get('/admin/news/create')
+            ->assertOk()->assertSee('id="faqRows"', false)->assertSee('Add FAQ')->assertSee('id="faqRowTemplate"', false);
+
+        // …saving a new story keeps its FAQs, blank rows dropped…
+        $this->actingAsAdmin($author)->post('/admin/news', $this->publishable([
+            'faqs' => [
+                ['tab' => 'IPO process', 'q' => 'Does a no-objection mean the IPO is approved?', 'a' => 'No. It unblocks the next stage.'],
+                ['tab' => '', 'q' => '', 'a' => ''],
+            ],
+        ]))->assertSessionHasNoErrors();
+
+        $story = NewsArticle::latest('id')->firstOrFail();
+        $this->assertCount(1, $story->faqs);
+        $this->assertSame('IPO process', $story->faqs[0]['tab']);
+
+        // …the Edit screen shows them back and can add more.
+        $this->actingAsAdmin($author)->get("/admin/news/{$story->id}/edit")
+            ->assertOk()->assertSee('id="faqRows"', false)->assertSee('Does a no-objection mean the IPO is approved?');
+
+        $this->actingAsAdmin($author)->put("/admin/news/{$story->id}", $this->publishable([
+            'faqs' => [
+                ['tab' => 'IPO process', 'q' => 'Does a no-objection mean the IPO is approved?', 'a' => 'No. It unblocks the next stage.'],
+                ['tab' => 'Unlisted shares', 'q' => 'Is there a lock-in?', 'a' => 'Generally, yes.'],
+            ],
+        ]))->assertSessionHasNoErrors();
+        $this->assertCount(2, $story->fresh()->faqs);
+
+        $this->get($story->fresh()->url())->assertOk()
+            ->assertSee('Frequently asked questions')->assertSee('Is there a lock-in?')
+            ->assertSee('"@type":"FAQPage"', false);
+    }
+
     public function test_watch_list_is_capped(): void
     {
         $this->actingAsAdmin($this->makeUser(['author' => true]))
