@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasSlugHistory;
 use App\Models\Concerns\IsArticle;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class BlogPost extends Model
 {
+    use HasSlugHistory;
     use IsArticle;
     use SoftDeletes;
 
@@ -63,7 +66,7 @@ class BlogPost extends Model
         );
     }
 
-    public function slugRedirects()
+    public function slugRedirects(): HasMany
     {
         return $this->hasMany(BlogSlugRedirect::class, 'blog_post_id');
     }

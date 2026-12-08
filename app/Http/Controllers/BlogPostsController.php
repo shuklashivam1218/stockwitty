@@ -3,16 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Helpers\ImageUpload;
+use App\Http\Controllers\Concerns\ChoosesSlugs;
 use App\Http\Controllers\Concerns\EditsArticles;
 use App\Models\BlogCategory;
 use App\Models\BlogPost;
-use App\Models\BlogSlugRedirect;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 
 /**
  * Admin CRUD for blog posts, ported from unlisted-stocks' CmsArticleController.
@@ -23,6 +21,7 @@ use Illuminate\Validation\ValidationException;
  */
 class BlogPostsController extends Controller
 {
+    use ChoosesSlugs;
     use EditsArticles;
 
     public function index(Request $request)
@@ -61,7 +60,7 @@ class BlogPostsController extends Controller
         // A slug typed by the author is used as-is (or refused if taken);
         // left blank, one is made from the title with a -2/-3 suffix if needed.
         $chosen             = $this->requestedSlug($request);
-        $data['slug']       = $chosen ?? $this->uniqueSlug($data['title']);
+        $data['slug']       = $chosen ?? BlogPost::uniqueSlug($data['title']);
         $data['created_by'] = session('uid');
         $this->applyPublishState($data);
 
@@ -112,7 +111,7 @@ class BlogPostsController extends Controller
         DB::transaction(function () use ($request, $post, $data, $newSlug) {
             if ($newSlug) {
                 $data['slug'] = $newSlug;
-                $this->rememberOldSlug($post, $newSlug);
+                $post->rememberOldSlug($newSlug);
             }
 
             $post->update($data);
@@ -144,6 +143,11 @@ class BlogPostsController extends Controller
     protected function imageFolder(): string
     {
         return 'blog';
+    }
+
+    protected function slugModel(): string
+    {
+        return BlogPost::class;
     }
 
     protected function publishChecks(): array
@@ -197,64 +201,5 @@ class BlogPostsController extends Controller
         $data['is_featured'] = $request->boolean('is_featured');
 
         return $data;
-    }
-
-    /**
-     * The slug the author typed, normalised — or null if the field was left
-     * blank. Refused (not silently suffixed) when another post has it now or
-     * used to have it, so the author always knows the exact URL they get.
-     */
-    private function requestedSlug(Request $request, ?BlogPost $post = null): ?string
-    {
-        $request->validate(['slug' => 'nullable|string|max:200']);
-
-        $slug = Str::slug((string) $request->input('slug', ''));
-        if ($slug === '') {
-            return null;
-        }
-
-        if ($this->slugTaken($slug, $post?->id)) {
-            throw ValidationException::withMessages([
-                'slug' => "/blog/{$slug}/ is already used by another post (or redirects to one). Pick a different URL.",
-            ]);
-        }
-
-        return $slug;
-    }
-
-    /** A slug no other post uses now or used to use (so old links keep redirecting correctly). */
-    private function uniqueSlug(string $source, ?int $ignoreId = null): string
-    {
-        $base = Str::slug($source) ?: 'post';
-        $slug = $base;
-        $n    = 2;
-
-        while ($this->slugTaken($slug, $ignoreId)) {
-            $slug = $base . '-' . $n++;
-        }
-
-        return $slug;
-    }
-
-    private function slugTaken(string $slug, ?int $ignoreId): bool
-    {
-        $usedByPost = BlogPost::withTrashed()
-            ->where('slug', $slug)
-            ->when($ignoreId, fn ($q) => $q->whereKeyNot($ignoreId))
-            ->exists();
-
-        $usedByRedirect = BlogSlugRedirect::where('old_slug', $slug)
-            ->when($ignoreId, fn ($q) => $q->where('blog_post_id', '!=', $ignoreId))
-            ->exists();
-
-        return $usedByPost || $usedByRedirect;
-    }
-
-    private function rememberOldSlug(BlogPost $post, string $newSlug): void
-    {
-        // Taking back one of this post's own old slugs: that redirect would now loop.
-        BlogSlugRedirect::where('old_slug', $newSlug)->where('blog_post_id', $post->id)->delete();
-
-        BlogSlugRedirect::updateOrCreate(['old_slug' => $post->slug], ['blog_post_id' => $post->id]);
     }
 }
